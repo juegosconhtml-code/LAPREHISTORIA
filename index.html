@@ -1,0 +1,2359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aventura en la Prehistoria - 3º de Primaria</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       VARIABLES Y REINICIO ESTRICTO (CERO SCROLL, 100% VIEWPORT)
+       ========================================================================== */
+    :root {
+      --bg-sky-top: #f7d9a8;
+      --bg-sky-bottom: #e39d5b;
+      --earth-dark: #4a2c18;
+      --earth-mid: #734323;
+      --earth-light: #a66838;
+      --parchment: #fff8eb;
+      --parchment-border: #d4b483;
+      --stone-bg: #5d646b;
+      --stone-light: #818a94;
+      --stone-dark: #383d42;
+      --fire-orange: #ff6b1a;
+      --fire-yellow: #ffbe2e;
+      --leaf-green: #3c8c40;
+      --leaf-light: #57b85c;
+      --danger-red: #d63e3e;
+      --text-main: #2d1a0e;
+      --text-muted: #664631;
+      --shadow-card: 0 6px 0 rgba(45, 26, 14, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #2b180c;
+      font-family: 'Nunito', sans-serif;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       CONTENEDOR ADAPTATIVO PRINCIPAL
+       - En vertical (portrait / móvil / tablet vertical): marco estilo 9:16 vertical
+         ajustado perfectamente al alto/ancho disponible sin desbordar.
+       - En horizontal (landscape / ordenador): ocupa todo el ancho y alto (16:9 / full)
+         redistribuyendo los elementos en 2 columnas equilibradas.
+       ========================================================================== */
+    #app-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-bottom) 68%, var(--earth-mid) 68%, var(--earth-dark) 100%);
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Modo Vertical (Móvil / Tablet vertical): proporción 9:16 centrada si sobra ancho */
+    @media (orientation: portrait) {
+      #app-wrapper {
+        width: min(100vw, calc(100dvh * 0.5625));
+        height: 100dvh;
+        max-width: 100vw;
+        border-left: 3px solid #3a2010;
+        border-right: 3px solid #3a2010;
+      }
+    }
+
+    /* Modo Horizontal (Ordenador / Tablet horizontal): formato panorámico completo */
+    @media (orientation: landscape) {
+      #app-wrapper {
+        width: 100vw;
+        height: 100dvh;
+      }
+    }
+
+    /* ==========================================================================
+       FONDO DECORATIVO SVG (MONTAÑAS, SOL, CUEVA, TIERRA)
+       ========================================================================== */
+    .bg-scenery {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ==========================================================================
+       CAPA DE INTERFAZ PRINCIPAL (Z-INDEX 1)
+       ========================================================================== */
+    .ui-layer {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(8px, 1.5vh, 16px) clamp(10px, 1.8vw, 22px);
+      gap: clamp(6px, 1.2vh, 14px);
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       BARRA SUPERIOR (HUD)
+       ========================================================================== */
+    .top-hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(58, 32, 16, 0.9);
+      border: 2px solid #9c6234;
+      border-radius: 16px;
+      padding: clamp(5px, 1vh, 9px) clamp(10px, 1.5vw, 16px);
+      color: #fff8eb;
+      box-shadow: 0 4px 0 rgba(28, 14, 6, 0.45);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hud-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.95rem, 2.2vh, 1.35rem);
+      font-weight: 700;
+      color: #ffcf56;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 1px 2px 0 #2b1507;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 1vw, 12px);
+      flex-shrink: 0;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #4e2b15;
+      border: 1.5px solid #b87944;
+      border-radius: 12px;
+      padding: 3px 9px;
+      font-weight: 800;
+      font-size: clamp(0.78rem, 1.8vh, 1rem);
+    }
+
+    .stat-pill.streak-active {
+      background: linear-gradient(135deg, #c94a12, #e87a1e);
+      border-color: #ffe066;
+      animation: pulseGlow 1.2s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: #784623;
+      border: 2px solid #c98a55;
+      color: #fff8eb;
+      border-radius: 11px;
+      padding: 4px 8px;
+      font-size: clamp(0.85rem, 1.9vh, 1.05rem);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-weight: 800;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #94572c;
+    }
+
+    .icon-btn:active {
+      transform: translateY(2px);
+    }
+
+    .icon-btn.muted {
+      background: #3d2414;
+      border-color: #6b4c37;
+      opacity: 0.7;
+    }
+
+    /* ==========================================================================
+       PANTALLAS (INICIO, JUEGO, RESULTADOS)
+       ========================================================================== */
+    .screen {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: none;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       PANTALLA DE INICIO (START SCREEN)
+       ========================================================================== */
+    #start-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(8px, 1.5vh, 16px);
+    }
+
+    @media (orientation: landscape) {
+      #start-screen {
+        flex-direction: row;
+        align-items: stretch;
+        gap: clamp(14px, 2vw, 28px);
+      }
+    }
+
+    .start-hero {
+      flex: 1 1 42%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 248, 235, 0.92);
+      border: 3px solid var(--parchment-border);
+      border-radius: 22px;
+      padding: clamp(10px, 1.8vh, 20px);
+      text-align: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero-mascot {
+      width: clamp(95px, 18vh, 180px);
+      height: clamp(95px, 18vh, 180px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 5px 4px rgba(0,0,0,0.2));
+      animation: floatMascot 2.8s ease-in-out infinite;
+    }
+
+    @keyframes floatMascot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .hero-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.3rem, 3.3vh, 2.2rem);
+      color: #5c2d12;
+      line-height: 1.15;
+      margin-top: 6px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(0.82rem, 1.8vh, 1.05rem);
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .start-config {
+      flex: 1 1 58%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--parchment);
+      border: 3px solid var(--parchment-border);
+      border-radius: 22px;
+      padding: clamp(10px, 2vh, 20px);
+      box-shadow: var(--shadow-card);
+      gap: clamp(6px, 1.2vh, 12px);
+    }
+
+    .config-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .config-label {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.88rem, 1.9vh, 1.12rem);
+      color: #5c2d12;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: clamp(6px, 1vh, 10px);
+    }
+
+    .choice-chip {
+      background: #f2e2c6;
+      border: 2.5px solid #cba775;
+      border-radius: 14px;
+      padding: clamp(6px, 1.2vh, 11px) 8px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: clamp(0.78rem, 1.7vh, 0.98rem);
+      color: #4a2c18;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .choice-chip:hover {
+      background: #ebd3aa;
+    }
+
+    .choice-chip.selected {
+      background: #ffbe2e;
+      border-color: #9e540c;
+      color: #2d1606;
+      box-shadow: 0 3px 0 #9e540c;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary-stone {
+      width: 100%;
+      background: linear-gradient(180deg, #57b85c 0%, #37873b 100%);
+      border: 3px solid #225925;
+      border-radius: 18px;
+      padding: clamp(10px, 1.8vh, 16px);
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.1rem, 2.5vh, 1.55rem);
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 2px 0 #1d4d20;
+      box-shadow: 0 5px 0 #1d4d20;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-primary-stone:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary-stone:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1d4d20;
+    }
+
+    /* ==========================================================================
+       PANTALLA DE JUEGO (QUIZ SCREEN)
+       - Vertical: Columna única compacta (Progreso -> Escena+Pregunta -> 4 Botones -> Feedback/Siguiente)
+       - Horizontal (PC): Dos columnas equilibradas (Izquierda: Progreso + Escena + Pregunta;
+         Derecha: 4 Opciones + Barra de feedback/continuar)
+       ========================================================================== */
+    #quiz-screen {
+      flex-direction: column;
+      gap: clamp(6px, 1.2vh, 12px);
+    }
+
+    @media (orientation: landscape) {
+      #quiz-screen {
+        flex-direction: row;
+        align-items: stretch;
+        gap: clamp(12px, 1.8vw, 24px);
+      }
+    }
+
+    .quiz-left-col {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1vh, 12px);
+      min-height: 0;
+    }
+
+    @media (orientation: portrait) {
+      .quiz-left-col {
+        flex: 0 1 44%;
+      }
+    }
+
+    @media (orientation: landscape) {
+      .quiz-left-col {
+        flex: 1 1 48%;
+        justify-content: space-between;
+      }
+    }
+
+    /* Barra de progreso */
+    .progress-box {
+      flex: 0 0 auto;
+      background: rgba(255, 248, 235, 0.94);
+      border: 2px solid var(--parchment-border);
+      border-radius: 14px;
+      padding: clamp(5px, 0.9vh, 9px) 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(0.75rem, 1.6vh, 0.95rem);
+      font-weight: 800;
+      color: #5c2d12;
+    }
+
+    .stage-badge {
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-size: clamp(0.7rem, 1.45vh, 0.85rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .stage-paleolitico { background: #f9c784; color: #5c2d08; border: 1.5px solid #c97b28; }
+    .stage-neolitico { background: #b7e4c7; color: #1b4332; border: 1.5px solid #40916c; }
+    .stage-metales { background: #bde0fe; color: #1d3557; border: 1.5px solid #457b9d; }
+    .stage-general { background: #e9d8fd; color: #3c096c; border: 1.5px solid #7b2cbf; }
+
+    .progress-track {
+      width: 100%;
+      height: clamp(8px, 1.3vh, 12px);
+      background: #e2cfa9;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1.5px solid #b89563;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff7b00, #ffbe0b);
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    /* Tarjeta de Pergamino con Personaje y Pregunta */
+    .question-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: var(--parchment);
+      border: 3px solid var(--parchment-border);
+      border-radius: 20px;
+      padding: clamp(8px, 1.5vh, 18px);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(6px, 1.2vh, 14px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (orientation: portrait) {
+      .question-card {
+        flex-direction: row;
+        text-align: left;
+        padding: clamp(8px, 1.3vh, 14px);
+      }
+    }
+
+    .guide-avatar-wrap {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .guide-avatar {
+      width: clamp(68px, 12vh, 145px);
+      height: clamp(68px, 12vh, 145px);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @media (orientation: landscape) {
+      .guide-avatar {
+        width: clamp(100px, 21vh, 175px);
+        height: clamp(100px, 21vh, 175px);
+      }
+    }
+
+    .guide-avatar.bounce {
+      transform: scale(1.12) rotate(-3deg);
+    }
+
+    .guide-avatar.shake {
+      animation: headShake 0.45s ease;
+    }
+
+    @keyframes headShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px) rotate(-4deg); }
+      75% { transform: translateX(7px) rotate(4deg); }
+    }
+
+    .question-text-box {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .question-text {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.95rem, 2.25vh, 1.48rem);
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    @media (orientation: portrait) {
+      .question-text {
+        text-align: left;
+        font-size: clamp(0.92rem, 2.15vh, 1.22rem);
+      }
+    }
+
+    /* Columna Derecha / Inferior: Opciones de Respuesta y Feedback */
+    .quiz-right-col {
+      flex: 1 1 56%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(6px, 1.1vh, 12px);
+    }
+
+    @media (orientation: landscape) {
+      .quiz-right-col {
+        flex: 1 1 52%;
+      }
+    }
+
+    .options-grid {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(4, 1fr);
+      gap: clamp(6px, 1.1vh, 11px);
+    }
+
+    /* En ordenadores panorámicos anchos usamos lista cómoda de 4 filas o 2x2 si hay mucha anchura */
+    @media (orientation: landscape) and (min-aspect-ratio: 16/10) {
+      .options-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(4, 1fr);
+      }
+    }
+
+    .option-btn {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      background: linear-gradient(180deg, #fffdf7 0%, #f5e6cc 100%);
+      border: 3px solid #c29b67;
+      border-radius: 16px;
+      padding: clamp(5px, 1vh, 12px) clamp(10px, 1.5vw, 16px);
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 1.2vw, 14px);
+      cursor: pointer;
+      box-shadow: 0 4px 0 #a37d4b;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+      text-align: left;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #fff9e6 0%, #ffebb8 100%);
+      border-color: #d98a2b;
+      transform: translateY(-1px);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #a37d4b;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-letter {
+      flex: 0 0 auto;
+      width: clamp(26px, 4vh, 38px);
+      height: clamp(26px, 4vh, 38px);
+      border-radius: 10px;
+      background: #734323;
+      color: #fff8eb;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: clamp(0.85rem, 1.9vh, 1.15rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25);
+    }
+
+    .option-label {
+      flex: 1 1 auto;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: clamp(0.84rem, 1.95vh, 1.15rem);
+      color: #2d1a0e;
+      line-height: 1.2;
+    }
+
+    /* Estados de corrección */
+    .option-btn.correct {
+      background: linear-gradient(180deg, #69db7c 0%, #37b24d 100%);
+      border-color: #1e6e2c;
+      box-shadow: 0 4px 0 #1e6e2c;
+    }
+
+    .option-btn.correct .option-letter {
+      background: #1b5e20;
+      color: #ffffff;
+    }
+
+    .option-btn.correct .option-label {
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.35);
+    }
+
+    .option-btn.wrong {
+      background: linear-gradient(180deg, #ff8787 0%, #e03131 100%);
+      border-color: #8c1919;
+      box-shadow: 0 4px 0 #8c1919;
+    }
+
+    .option-btn.wrong .option-letter {
+      background: #7a1111;
+      color: #ffffff;
+    }
+
+    .option-btn.wrong .option-label {
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.35);
+    }
+
+    .option-btn.dimmed {
+      opacity: 0.55;
+    }
+
+    /* Resaltado visual durante la lectura en voz alta (accesibilidad dislexia) */
+    .speaking-highlight {
+      outline: 4px solid #ff7b00 !important;
+      box-shadow: 0 0 0 4px rgba(255, 190, 46, 0.55), 0 6px 14px rgba(0, 0, 0, 0.25) !important;
+      transform: scale(1.015);
+      transition: transform 0.15s ease, outline 0.15s ease;
+    }
+
+    .speak-mini-btn {
+      flex: 0 0 auto;
+      background: #ffbe2e;
+      border: 2px solid #8c5300;
+      color: #2d1606;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: clamp(0.85rem, 1.8vh, 1.05rem);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 0 #8c5300;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .speak-mini-btn:hover {
+      background: #ffd466;
+    }
+
+    .speak-mini-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    /* Banner inferior de explicación y botón Siguiente */
+    .feedback-bar {
+      flex: 0 0 auto;
+      min-height: clamp(54px, 9.5vh, 78px);
+      background: rgba(58, 32, 16, 0.94);
+      border: 2.5px solid #b87944;
+      border-radius: 16px;
+      padding: clamp(6px, 1vh, 10px) clamp(10px, 1.4vw, 14px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #fff8eb;
+    }
+
+    .feedback-bar.fb-correct {
+      background: #1d4d25;
+      border-color: #69db7c;
+    }
+
+    .feedback-bar.fb-wrong {
+      background: #5c1919;
+      border-color: #ff8787;
+    }
+
+    .feedback-msg {
+      flex: 1 1 auto;
+      font-size: clamp(0.76rem, 1.65vh, 0.96rem);
+      font-weight: 700;
+      line-height: 1.22;
+      color: #fff8eb;
+    }
+
+    .feedback-msg strong {
+      color: #ffdf6b;
+      display: block;
+      font-size: clamp(0.82rem, 1.8vh, 1.05rem);
+    }
+
+    .btn-next {
+      flex: 0 0 auto;
+      background: linear-gradient(180deg, #ffbe2e 0%, #f59f00 100%);
+      border: 2.5px solid #8c5300;
+      border-radius: 13px;
+      padding: clamp(7px, 1.2vh, 11px) clamp(12px, 1.8vw, 20px);
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.88rem, 1.9vh, 1.12rem);
+      font-weight: 700;
+      color: #2d1606;
+      box-shadow: 0 3px 0 #8c5300;
+      cursor: pointer;
+      white-space: nowrap;
+      visibility: hidden;
+    }
+
+    .btn-next.visible {
+      visibility: visible;
+      animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .btn-next:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #8c5300;
+    }
+
+    /* ==========================================================================
+       PANTALLA DE RESULTADOS (END SCREEN)
+       ========================================================================== */
+    #result-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-card {
+      width: 100%;
+      max-width: 780px;
+      max-height: 100%;
+      background: var(--parchment);
+      border: 4px solid var(--parchment-border);
+      border-radius: 24px;
+      padding: clamp(12px, 2.2vh, 24px);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(8px, 1.5vh, 16px);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .medal-badge {
+      font-size: clamp(2.6rem, 7vh, 4.5rem);
+      line-height: 1;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2));
+      animation: floatMascot 2.2s ease-in-out infinite;
+    }
+
+    .result-rank {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.3rem, 3.2vh, 2.1rem);
+      color: #5c2d12;
+    }
+
+    .result-summary-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(6px, 1.2vw, 14px);
+    }
+
+    .res-stat-box {
+      background: #f2e2c6;
+      border: 2px solid #cba775;
+      border-radius: 16px;
+      padding: clamp(6px, 1.2vh, 12px);
+    }
+
+    .res-stat-val {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.15rem, 2.8vh, 1.8rem);
+      color: #3c8c40;
+      font-weight: 700;
+    }
+
+    .res-stat-lbl {
+      font-size: clamp(0.72rem, 1.5vh, 0.9rem);
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .result-actions {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary-stone {
+      flex: 1 1 45%;
+      background: linear-gradient(180deg, #ffbe2e 0%, #e69500 100%);
+      border: 3px solid #8c5300;
+      border-radius: 16px;
+      padding: clamp(9px, 1.6vh, 14px);
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.95rem, 2.1vh, 1.25rem);
+      font-weight: 700;
+      color: #2d1606;
+      box-shadow: 0 4px 0 #8c5300;
+      cursor: pointer;
+    }
+
+    .btn-secondary-stone:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #8c5300;
+    }
+
+    /* Confeti ligero en canvas */
+    #confetti-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-wrapper">
+    <!-- Escenario Prehistórico de Fondo en SVG -->
+    <svg class="bg-scenery" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <!-- Sol prehistórico cálido -->
+      <circle cx="960" cy="140" r="75" fill="#fff0b3" opacity="0.55" />
+      <circle cx="960" cy="140" r="52" fill="#ffe066" opacity="0.75" />
+      <!-- Montañas lejanas -->
+      <path d="M0 540 L180 340 L370 510 L560 310 L790 520 L990 360 L1200 500 L1200 800 L0 800 Z" fill="#c77d44" opacity="0.55" />
+      <path d="M0 560 L250 420 L480 550 L730 390 L1020 540 L1200 450 L1200 800 L0 800 Z" fill="#9c592b" opacity="0.7" />
+      <!-- Suelo y estratos de tierra -->
+      <rect x="0" y="545" width="1200" height="255" fill="#6e3e1e" />
+      <path d="M0 545 Q300 525 600 548 T1200 540 L1200 800 L0 800 Z" fill="#542e15" />
+      <!-- Piedras decorativas en el suelo -->
+      <ellipse cx="140" cy="680" rx="34" ry="16" fill="#3d200d" opacity="0.6" />
+      <ellipse cx="1050" cy="710" rx="45" ry="18" fill="#3d200d" opacity="0.6" />
+      <circle cx="320" cy="740" r="14" fill="#824d29" opacity="0.5" />
+      <circle cx="840" cy="660" r="18" fill="#824d29" opacity="0.5" />
+    </svg>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="ui-layer">
+      <!-- BARRA SUPERIOR HUD -->
+      <header class="top-hud">
+        <div class="hud-brand">
+          <span style="font-size: clamp(1.2rem, 2.5vh, 1.6rem);">🔥</span>
+          <h1 class="hud-title">La Prehistoria · 3º Primaria</h1>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-pill" title="Puntos acumulados">
+            <span>🦴</span>
+            <span id="hud-score">0</span>
+          </div>
+          <div class="stat-pill" id="streak-pill" title="Racha de aciertos">
+            <span>🔥</span>
+            <span id="hud-streak">0</span>
+          </div>
+          <div class="audio-controls">
+            <button id="btn-voice" class="icon-btn" title="Activar o desactivar lectura en voz alta">🗣️ Voz: ON</button>
+            <button id="btn-sfx" class="icon-btn" title="Activar o silenciar efectos de sonido">🔔</button>
+            <button id="btn-home" class="icon-btn" title="Volver al inicio" style="display:none;">🏠</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ======================================================================
+           1. PANTALLA DE INICIO
+           ====================================================================== -->
+      <main id="start-screen" class="screen active">
+        <section class="start-hero">
+          <!-- Mascota Niña/Niño Prehistórico en SVG -->
+          <svg class="hero-mascot" viewBox="0 0 200 200" aria-label="Explorador Prehistórico">
+            <!-- Pelo alborotado -->
+            <path d="M52 88 C38 62, 58 28, 100 26 C142 28, 162 62, 148 88 C158 98, 152 118, 138 118 L62 118 C48 118, 42 98, 52 88 Z" fill="#3b2110"/>
+            <path d="M85 28 L95 12 L105 26 L118 14 L122 30" fill="#3b2110"/>
+            <!-- Orejas -->
+            <circle cx="56" cy="96" r="11" fill="#e8a87c"/>
+            <circle cx="144" cy="96" r="11" fill="#e8a87c"/>
+            <!-- Cara -->
+            <rect x="60" y="54" width="80" height="72" rx="34" fill="#f4b98e"/>
+            <!-- Flequillo -->
+            <path d="M60 76 Q75 56 100 68 Q125 56 140 76 Q135 45 100 45 Q65 45 60 76 Z" fill="#3b2110"/>
+            <!-- Ojos expresivos -->
+            <circle cx="82" cy="90" r="8" fill="#ffffff"/>
+            <circle cx="118" cy="90" r="8" fill="#ffffff"/>
+            <circle cx="84" cy="90" r="4.5" fill="#241308"/>
+            <circle cx="116" cy="90" r="4.5" fill="#241308"/>
+            <circle cx="85.5" cy="88.5" r="1.5" fill="#ffffff"/>
+            <circle cx="117.5" cy="88.5" r="1.5" fill="#ffffff"/>
+            <!-- Cejas -->
+            <path d="M72 78 Q82 73 91 78" stroke="#3b2110" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <path d="M109 78 Q118 73 128 78" stroke="#3b2110" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <!-- Nariz y sonrisa -->
+            <ellipse cx="100" cy="99" rx="5" ry="3.5" fill="#db8e5c"/>
+            <path d="M84 109 Q100 123 116 109" stroke="#5c2811" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <!-- Túnica de piel con manchas -->
+            <path d="M62 126 L138 126 L148 184 L52 184 Z" fill="#d98a3c" stroke="#5c2d12" stroke-width="3"/>
+            <circle cx="82" cy="146" r="5" fill="#5c2d12"/>
+            <circle cx="114" cy="154" r="6" fill="#5c2d12"/>
+            <circle cx="92" cy="170" r="5" fill="#5c2d12"/>
+            <circle cx="126" cy="172" r="4.5" fill="#5c2d12"/>
+            <!-- Lanza de piedra en la mano -->
+            <line x1="164" y1="35" x2="164" y2="188" stroke="#6e3e1e" stroke-width="7" stroke-linecap="round"/>
+            <polygon points="164,14 152,44 176,44" fill="#8b959e" stroke="#383d42" stroke-width="2.5"/>
+          </svg>
+
+          <h2 class="hero-title">¡Viaje al Pasado!</h2>
+          <p class="hero-subtitle">Demuestra todo lo que sabes sobre el Paleolítico, el Neolítico y la Edad de los Metales.</p>
+        </section>
+
+        <section class="start-config">
+          <div class="config-group">
+            <div class="config-label"><span>🎯</span> Elige el modo de juego:</div>
+            <div class="pill-selector" id="mode-selector">
+              <button class="choice-chip selected" data-mode="all45">🏆 Reto Completo (45)</button>
+              <button class="choice-chip" data-mode="quick15">⚡ Partida Rápida (15)</button>
+            </div>
+          </div>
+
+          <div class="config-group">
+            <div class="config-label"><span>🧭</span> Elige la etapa a practicar:</div>
+            <div class="pill-selector" id="stage-selector">
+              <button class="choice-chip selected" data-stage="ALL">🌍 Todas las etapas</button>
+              <button class="choice-chip" data-stage="PALEOLÍTICO">🔥 Paleolítico</button>
+              <button class="choice-chip" data-stage="NEOLÍTICO">🌾 Neolítico</button>
+              <button class="choice-chip" data-stage="EDAD DE LOS METALES">⚔️ Edad de los Metales</button>
+            </div>
+          </div>
+          <div style="background:#f5e6cc; border-radius:12px; padding:6px 10px; font-size:clamp(0.75rem,1.6vh,0.92rem); color:#5c381e; font-weight:700; text-align:center; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
+            <span>🗣️ Lectura automática activada para ayudarte a leer preguntas y respuestas.</span>
+            <button id="btn-voice-start" class="icon-btn" style="padding:3px 9px; font-size:0.8rem;">🗣️ Voz: ON</button>
+          </div>
+
+          <button id="btn-start-game" class="btn-primary-stone">
+            <span>🔥</span> ¡EMPEZAR AVENTURA!
+          </button>
+        </section>
+      </main>
+
+      <!-- ======================================================================
+           2. PANTALLA DE PREGUNTAS (QUIZ SCREEN)
+           ====================================================================== -->
+      <main id="quiz-screen" class="screen">
+        <!-- Columna Izquierda / Superior: Progreso + Mascota + Pregunta -->
+        <div class="quiz-left-col">
+          <div class="progress-box">
+            <div class="progress-meta">
+              <span id="q-counter">Pregunta 1 de 45</span>
+              <span id="q-stage-badge" class="stage-badge stage-paleolitico">PALEOLÍTICO</span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="question-card" id="question-card">
+            <div class="guide-avatar-wrap">
+              <!-- Avatar dinámico que cambia de expresión -->
+              <svg id="guide-avatar" class="guide-avatar" viewBox="0 0 160 160" aria-hidden="true">
+                <!-- Pelo -->
+                <path d="M36 74 C24 50, 42 20, 80 18 C118 20, 136 50, 124 74 C132 84, 128 102, 114 102 L46 102 C32 102, 28 84, 36 74 Z" fill="#3b2110"/>
+                <path d="M68 20 L76 6 L84 19 L95 8 L98 22" fill="#3b2110"/>
+                <!-- Orejas -->
+                <circle cx="40" cy="80" r="9" fill="#e8a87c"/>
+                <circle cx="120" cy="80" r="9" fill="#e8a87c"/>
+                <!-- Cabeza -->
+                <rect x="44" y="42" width="72" height="62" rx="30" fill="#f4b98e"/>
+                <!-- Flequillo -->
+                <path d="M44 62 Q58 45 80 55 Q102 45 116 62 Q112 36 80 36 Q48 36 44 62 Z" fill="#3b2110"/>
+                <!-- Ojos -->
+                <circle cx="64" cy="74" r="7" fill="#ffffff"/>
+                <circle cx="96" cy="74" r="7" fill="#ffffff"/>
+                <circle cx="65.5" cy="74" r="4" fill="#241308"/>
+                <circle cx="94.5" cy="74" r="4" fill="#241308"/>
+                <!-- Cejas dinámicas -->
+                <path id="brow-left" d="M55 63 Q64 59 72 63" stroke="#3b2110" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <path id="brow-right" d="M88 63 Q96 59 105 63" stroke="#3b2110" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <!-- Boca dinámica -->
+                <path id="mouth-shape" d="M66 90 Q80 101 94 90" stroke="#5c2811" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+                <!-- Ropa prehistórica -->
+                <path d="M46 106 L114 106 L124 154 L36 154 Z" fill="#d98a3c" stroke="#5c2d12" stroke-width="2.5"/>
+                <circle cx="64" cy="124" r="4.5" fill="#5c2d12"/>
+                <circle cx="94" cy="130" r="5" fill="#5c2d12"/>
+                <circle cx="76" cy="144" r="4.5" fill="#5c2d12"/>
+              </svg>
+            </div>
+
+            <div class="question-text-box" style="gap: 6px;">
+              <p id="question-text" class="question-text">Cargando pregunta...</p>
+              <div style="display:flex; justify-content:center;">
+                <button id="btn-speak-question" class="speak-mini-btn" title="Escuchar la pregunta de nuevo">🔊 Escuchar pregunta</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha / Inferior: 4 Opciones + Feedback -->
+        <div class="quiz-right-col">
+          <div id="options-grid" class="options-grid">
+            <div class="option-btn" role="button" tabindex="0" data-idx="0">
+              <span class="option-letter">A</span>
+              <span class="option-label">Opción A</span>
+              <button type="button" class="speak-mini-btn option-speak-btn" data-opt-idx="0" title="Escuchar esta respuesta">🔊</button>
+            </div>
+            <div class="option-btn" role="button" tabindex="0" data-idx="1">
+              <span class="option-letter">B</span>
+              <span class="option-label">Opción B</span>
+              <button type="button" class="speak-mini-btn option-speak-btn" data-opt-idx="1" title="Escuchar esta respuesta">🔊</button>
+            </div>
+            <div class="option-btn" role="button" tabindex="0" data-idx="2">
+              <span class="option-letter">C</span>
+              <span class="option-label">Opción C</span>
+              <button type="button" class="speak-mini-btn option-speak-btn" data-opt-idx="2" title="Escuchar esta respuesta">🔊</button>
+            </div>
+            <div class="option-btn" role="button" tabindex="0" data-idx="3">
+              <span class="option-letter">D</span>
+              <span class="option-label">Opción D</span>
+              <button type="button" class="speak-mini-btn option-speak-btn" data-opt-idx="3" title="Escuchar esta respuesta">🔊</button>
+            </div>
+          </div>
+
+          <div id="feedback-bar" class="feedback-bar">
+            <div id="feedback-msg" class="feedback-msg">
+              <strong>¡Tu turno, explorador!</strong>
+              Elige la respuesta correcta tocando una piedra.
+            </div>
+            <button id="btn-next" class="btn-next">Siguiente ➜</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- ======================================================================
+           3. PANTALLA DE RESULTADOS FINAL
+           ====================================================================== -->
+      <main id="result-screen" class="screen">
+        <div class="result-card">
+          <div id="medal-badge" class="medal-badge">🏆</div>
+          <h2 id="result-rank" class="result-rank">¡Sabio de la Prehistoria!</h2>
+          <p id="result-comment" style="font-size:clamp(0.85rem,1.9vh,1.1rem); color:var(--text-muted); font-weight:700;">
+            ¡Has completado el viaje por todas las etapas!
+          </p>
+
+          <div class="result-summary-grid">
+            <div class="res-stat-box">
+              <div id="res-score" class="res-stat-val">0</div>
+              <div class="res-stat-lbl">🦴 Puntos</div>
+            </div>
+            <div class="res-stat-box">
+              <div id="res-correct" class="res-stat-val">0/45</div>
+              <div class="res-stat-lbl">✅ Aciertos</div>
+            </div>
+            <div class="res-stat-box">
+              <div id="res-streak" class="res-stat-val">0</div>
+              <div class="res-stat-lbl">🔥 Mejor Racha</div>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="btn-retry-wrong" class="btn-secondary-stone" style="display:none;">🔄 Repasar fallos</button>
+            <button id="btn-play-again" class="btn-primary-stone" style="flex:1 1 50%;">🎮 Jugar otra vez</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. MOTOR DE EFECTOS DE SONIDO Y LECTURA EN VOZ ALTA (WEB AUDIO + SPEECH API)
+       ========================================================================== */
+    class PrehistoricAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.sfxEnabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      triggerSkinDrum(time, startFreq, gainVal) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startFreq, time);
+        osc.frequency.exponentialRampToValueAtTime(34, time + 0.24);
+
+        gain.gain.setValueAtTime(gainVal, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.26);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(time);
+        osc.stop(time + 0.27);
+      }
+
+      triggerWoodPerc(time, freq, gainVal) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.65, time + 0.06);
+
+        gain.gain.setValueAtTime(gainVal, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.07);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(time);
+        osc.stop(time + 0.08);
+      }
+
+      triggerBoneFlute(time, freq, duration, gainVal) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * 0.98, time);
+        osc.frequency.linearRampToValueAtTime(freq, time + 0.08);
+
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(gainVal, time + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(time);
+        osc.stop(time + duration + 0.02);
+      }
+
+      // Efectos de sonido (SFX)
+      playClick() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        this.triggerWoodPerc(now, 460, 0.12);
+      }
+
+      playCorrect(streak = 1) {
+        if (!this.sfxEnabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const baseNotes = [392.00, 493.88, 587.33];
+        if (streak >= 3) baseNotes.push(783.99);
+
+        baseNotes.forEach((freq, i) => {
+          const t = now + i * 0.085;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.26);
+        });
+        this.triggerSkinDrum(now, 110, 0.2);
+      }
+
+      playWrong() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(170, now);
+        osc.frequency.linearRampToValueAtTime(85, now + 0.35);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      playVictory() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const melody = [392.00, 440.00, 493.88, 587.33, 493.88, 587.33, 783.99];
+        melody.forEach((freq, i) => {
+          const t = now + i * 0.12;
+          this.triggerBoneFlute(t, freq, 0.32, 0.16);
+          if (i % 2 === 0) this.triggerSkinDrum(t, 105, 0.18);
+        });
+      }
+    }
+
+    const audio = new PrehistoricAudioEngine();
+
+    /* ==========================================================================
+       LECTOR DE VOZ EN ESPAÑOL (WEB SPEECH API - ACCESIBILIDAD DISLEXIA)
+       ========================================================================== */
+    class SpeechReader {
+      constructor() {
+        this.enabled = true;
+        this.synth = window.speechSynthesis || null;
+        this.voice = null;
+        this.sequenceId = 0;
+
+        if (this.synth) {
+          const loadVoices = () => {
+            const voices = this.synth.getVoices();
+            this.voice =
+              voices.find(v => v.lang === 'es-ES' && v.localService) ||
+              voices.find(v => v.lang === 'es-ES') ||
+              voices.find(v => v.lang.startsWith('es')) ||
+              null;
+          };
+          loadVoices();
+          if (typeof this.synth.onvoiceschanged !== 'undefined') {
+            this.synth.onvoiceschanged = loadVoices;
+          }
+        }
+      }
+
+      clearHighlights() {
+        document.querySelectorAll('.speaking-highlight').forEach(el => {
+          el.classList.remove('speaking-highlight');
+        });
+      }
+
+      cancel() {
+        this.sequenceId++;
+        this.clearHighlights();
+        if (this.synth) {
+          this.synth.cancel();
+        }
+      }
+
+      speakSingle(text, highlightEl = null, force = false) {
+        if (!this.synth) return;
+        if (!this.enabled && !force) return;
+        this.cancel();
+        const currentSeq = this.sequenceId;
+
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'es-ES';
+        if (this.voice) utter.voice = this.voice;
+        utter.rate = 0.95; // Ritmo claro y pausado para 3º de Primaria
+        utter.pitch = 1.04;
+
+        utter.onstart = () => {
+          if (currentSeq !== this.sequenceId) return;
+          this.clearHighlights();
+          if (highlightEl) highlightEl.classList.add('speaking-highlight');
+        };
+
+        utter.onend = () => {
+          if (highlightEl) highlightEl.classList.remove('speaking-highlight');
+        };
+
+        utter.onerror = () => {
+          if (highlightEl) highlightEl.classList.remove('speaking-highlight');
+        };
+
+        this.synth.speak(utter);
+      }
+
+      speakSequence(items) {
+        if (!this.synth || !this.enabled || !items.length) return;
+        this.cancel();
+        const currentSeq = this.sequenceId;
+
+        const speakNext = (index) => {
+          if (currentSeq !== this.sequenceId || index >= items.length) {
+            this.clearHighlights();
+            return;
+          }
+
+          const { text, element } = items[index];
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'es-ES';
+          if (this.voice) utter.voice = this.voice;
+          utter.rate = 0.95;
+          utter.pitch = 1.04;
+
+          utter.onstart = () => {
+            if (currentSeq !== this.sequenceId) return;
+            this.clearHighlights();
+            if (element) element.classList.add('speaking-highlight');
+          };
+
+          utter.onend = () => {
+            if (element) element.classList.remove('speaking-highlight');
+            if (currentSeq === this.sequenceId) {
+              speakNext(index + 1);
+            }
+          };
+
+          utter.onerror = () => {
+            if (element) element.classList.remove('speaking-highlight');
+          };
+
+          this.synth.speak(utter);
+        };
+
+        speakNext(0);
+      }
+    }
+
+    const reader = new SpeechReader();
+
+    /* ==========================================================================
+       2. BANCO DE 45 PREGUNTAS EXTRAÍDAS DEL DOCUMENTO (SIN FECHAS - 3º PRIMARIA)
+       ========================================================================== */
+    const QUESTIONS_BANK = [
+      // --- BLOQUE 1: CONCEPTOS GENERALES DE LA PREHISTORIA ---
+      {
+        stage: "GENERAL",
+        q: "¿Con qué gran invento termina la Prehistoria y comienza la Historia?",
+        options: ["Con la invención de la escritura", "Con el descubrimiento del fuego", "Con la invención de la rueda", "Con la construcción de cuevas"],
+        correct: 0,
+        info: "La Prehistoria termina cuando el ser humano inventa la escritura y empieza la Historia."
+      },
+      {
+        stage: "GENERAL",
+        q: "¿En cuántas etapas se divide la Prehistoria?",
+        options: ["En 3 etapas: Paleolítico, Neolítico y Edad de los Metales", "En 2 etapas: Edad de Piedra y Edad Moderna", "En 4 etapas: Cuevas, Aldeas, Castillos y Ciudades", "En 3 etapas: Dinosaurios, Mamuts y Humanos"],
+        correct: 0,
+        info: "Como es un periodo muy largo, se divide en Paleolítico, Neolítico y Edad de los Metales."
+      },
+      {
+        stage: "GENERAL",
+        q: "¿Cuál es el orden correcto de las etapas de la Prehistoria, desde la más antigua hasta la más cercana?",
+        options: [
+          "Paleolítico → Neolítico → Edad de los Metales",
+          "Neolítico → Paleolítico → Edad de los Metales",
+          "Edad de los Metales → Neolítico → Paleolítico",
+          "Paleolítico → Edad de los Metales → Neolítico"
+        ],
+        correct: 0,
+        info: "Primero fue el Paleolítico, después el Neolítico y por último la Edad de los Metales."
+      },
+      {
+        stage: "GENERAL",
+        q: "A lo largo de la Prehistoria, ¿cómo cambió el lugar donde vivían las personas?",
+        options: [
+          "Pasaron de vivir en cuevas a vivir en poblados y ciudades",
+          "Pasaron de vivir en castillos a vivir en cuevas",
+          "Siempre vivieron dentro de cuevas",
+          "Pasaron de vivir en poblados a vivir en árboles"
+        ],
+        correct: 0,
+        info: "Empezaron refugiándose en cuevas y terminaron construyendo aldeas y ciudades amuralladas."
+      },
+      {
+        stage: "GENERAL",
+        q: "¿Cómo cambiaron los materiales de las herramientas a lo largo de la Prehistoria?",
+        options: [
+          "De hacer todo con piedra pasaron a fabricarlo con metales",
+          "De usar hierro pasaron a usar solo madera",
+          "De usar plástico pasaron a usar piedra",
+          "Siempre usaron las mismas herramientas de hueso"
+        ],
+        correct: 0,
+        info: "Pasaron de tallar piedra en el Paleolítico a pulirla en el Neolítico y fundir metales al final."
+      },
+      {
+        stage: "GENERAL",
+        q: "¿Qué etapa de la Prehistoria es la más antigua?",
+        options: ["El Paleolítico", "El Neolítico", "La Edad de los Metales", "La Historia"],
+        correct: 0,
+        info: "El Paleolítico ('Piedra antigua') es la primera y más larga etapa de la Prehistoria."
+      },
+      {
+        stage: "GENERAL",
+        q: "¿Qué etapa de la Prehistoria es la última y la más cercana a nosotros en el tiempo?",
+        options: ["La Edad de los Metales", "El Paleolítico", "El Neolítico", "La Edad de Piedra Vieja"],
+        correct: 0,
+        info: "La Edad de los Metales es la última etapa de la Prehistoria antes de inventarse la escritura."
+      },
+
+      // --- BLOQUE 2: EL PALEOLÍTICO ---
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Qué significa la palabra 'Paleolítico'?",
+        options: ["Piedra antigua o piedra vieja", "Piedra nueva", "Edad del cobre", "Cueva grande"],
+        correct: 0,
+        info: "'Paleo' significa antiguo y 'lítico' significa piedra: Piedra antigua."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Qué gran descubrimiento hicieron los primeros humanos en el Paleolítico?",
+        options: ["El fuego", "La agricultura", "El comercio", "Los canales de riego"],
+        correct: 0,
+        info: "En el Paleolítico descubrieron el fuego y aprendieron a encenderlo y utilizarlo."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Para qué utilizaban el fuego los humanos del Paleolítico?",
+        options: [
+          "Para cocinar, calentarse y ahuyentar animales",
+          "Para fundir espadas de hierro y cobre",
+          "Para cocer vasijas de cerámica en hornos",
+          "Para iluminar las calles de sus ciudades"
+        ],
+        correct: 0,
+        info: "El fuego les permitió cocinar alimentos, calentarse del frío y ahuyentar animales salvajes."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿De qué materiales hacían sus herramientas en el Paleolítico?",
+        options: [
+          "De piedra, madera y huesos de animales",
+          "De cobre, bronce y hierro",
+          "De piedra pulida y metal",
+          "De barro cocido y cristal"
+        ],
+        correct: 0,
+        info: "Fabricaban sus herramientas con piedra tallada, madera y huesos de animales."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Cómo conseguían comida los seres humanos en el Paleolítico?",
+        options: [
+          "Eran cazadores de animales salvajes y recolectores de frutos silvestres",
+          "Cultivaban trigo y cebada en sus huertos",
+          "Tenían granjas con ovejas, cabras y gallinas",
+          "Compraban comida en el mercado mediante trueque"
+        ],
+        correct: 0,
+        info: "En el Paleolítico eran cazadores y recolectores; aún no cultivaban ni tenían animales domésticos."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Tenían animales domésticos en el Paleolítico?",
+        options: [
+          "No, solo cazaban animales salvajes",
+          "Sí, tenían cabras, ovejas y gallinas",
+          "Sí, tenían perros y caballos en establos",
+          "Sí, criaban cerdos en corrales"
+        ],
+        correct: 0,
+        info: "En el Paleolítico no tenían animales domésticos ni sabían cultivar plantas."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Qué significa que los humanos del Paleolítico eran 'nómadas'?",
+        options: [
+          "Que no vivían en un sitio fijo y viajaban siguiendo a los animales que cazaban",
+          "Que construían casas de piedra para vivir siempre en el mismo lugar",
+          "Que viajaban en barco para comerciar con otras ciudades",
+          "Que vivían solos sin familia ni tribu"
+        ],
+        correct: 0,
+        info: "Eran nómadas: se desplazaban siguiendo a los animales y cambiaban de una cueva a otra."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Dónde vivían los primeros humanos durante el Paleolítico?",
+        options: ["En cuevas", "En aldeas permanentes", "En ciudades con murallas", "En casas de ladrillo"],
+        correct: 0,
+        info: "Se refugiaban en cuevas naturales y cambiaban de cueva cuando buscaban caza."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Cómo se organizaban las personas en el Paleolítico?",
+        options: [
+          "En tribus o grupos familiares que vivían juntos y colaboraban",
+          "Cada persona vivía completamente sola",
+          "En grandes ciudades gobernadas por reyes",
+          "Divididos en herreros, comerciantes y alfareros"
+        ],
+        correct: 0,
+        info: "Formaban grupos familiares (tribus) con abuelos, padres, tíos, hermanos y primos."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Cómo se llaman las pinturas que hacían en las paredes de las cuevas?",
+        options: ["Pinturas rupestres", "Construcciones megalíticas", "Pinturas metálicas", "Murales urbanos"],
+        correct: 0,
+        info: "Las pinturas hechas sobre las rocas de las cuevas se llaman pinturas rupestres."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Qué dibujaban en las pinturas rupestres del Paleolítico?",
+        options: [
+          "Figuras de animales y escenas de caza",
+          "Ciudades amuralladas y barcos",
+          "Campos de trigo y canales de riego",
+          "Construcciones megalíticas y urnas"
+        ],
+        correct: 0,
+        info: "Pintaban los animales que veían y cazaban, como mamuts, bisontes y ciervos."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¿Con qué materiales conseguían los colores (naranjas, rojizos, negros) para las pinturas rupestres?",
+        options: [
+          "Con tierra, carbón y plantas",
+          "Con pinturas de plástico de tiendas",
+          "Con metales fundidos de colores",
+          "Con tizas y rotuladores"
+        ],
+        correct: 0,
+        info: "Usaban elementos de la naturaleza como tierra, carbón y plantas para crear sus pigmentos."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "Si un personaje dice: 'Los animales que cazamos se han marchado, mañana nos iremos a vivir a otra cueva', ¿de qué etapa es?",
+        options: ["Del Paleolítico", "Del Neolítico", "De la Edad de los Metales", "De la Historia"],
+        correct: 0,
+        info: "Es del Paleolítico, porque vivían en cuevas y eran nómadas que seguían la caza."
+      },
+
+      // --- BLOQUE 3: EL NEOLÍTICO ---
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Qué significa la palabra 'Neolítico'?",
+        options: ["Piedra nueva", "Piedra antigua", "Edad de los metales", "Tierra cultivada"],
+        correct: 0,
+        info: "'Neo' significa nuevo y 'lítico' significa piedra: Piedra nueva."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Qué dos grandes actividades descubrieron en el Neolítico para producir su propia comida?",
+        options: [
+          "La agricultura y la ganadería",
+          "La minería y el comercio",
+          "La caza y la pesca con redes de metal",
+          "La escritura y la alfarería"
+        ],
+        correct: 0,
+        info: "En el Neolítico descubrieron la agricultura (cultivar) y la ganadería (domesticar animales)."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Qué plantas aprendieron a cultivar en el Neolítico?",
+        options: [
+          "El trigo y la cebada",
+          "Las patatas y los tomates",
+          "Los naranjos y los limoneros",
+          "El cacao y el café"
+        ],
+        correct: 0,
+        info: "Aprendieron a cultivar cereales como el trigo y la cebada."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Qué animales domesticaron en el Neolítico gracias a la ganadería?",
+        options: [
+          "Cabras, ovejas, cerdos y gallinas",
+          "Mamuts, dinosaurios y tigres",
+          "Leones, osos y lobos salvajes",
+          "Ballenas, delfines y tiburones"
+        ],
+        correct: 0,
+        info: "Domesticaron cabras, ovejas, cerdos y gallinas para obtener alimentos y materiales."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Qué productos obtenían de los animales domésticos en el Neolítico?",
+        options: [
+          "Carne, leche, huevos, pieles y lana",
+          "Solo marfil y huesos de mamut",
+          "Cobre, hierro y oro",
+          "Madera, carbón y piedra"
+        ],
+        correct: 0,
+        info: "Gracias a la ganadería obtenían carne, leche, huevos, pieles y lana sin tener que cazar siempre."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "Al dejar de ser nómadas en el Neolítico, ¿en qué se convirtieron los seres humanos?",
+        options: [
+          "En sedentarios, viviendo en aldeas permanentes",
+          "En exploradores de cuevas",
+          "En guerreros de ciudades amuralladas",
+          "En viajeros sin hogar"
+        ],
+        correct: 0,
+        info: "Se volvieron sedentarios: construyeron viviendas fijas y formaron aldeas permanentes."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Cómo eran las herramientas de piedra en el Neolítico?",
+        options: [
+          "De piedra pulida y mucho mejores",
+          "De piedra sin trabajar y muy toscas",
+          "De hierro y acero inoxidable",
+          "De plástico duro"
+        ],
+        correct: 0,
+        info: "En el Neolítico aprendieron a pulir la piedra, haciendo herramientas más lisas y eficaces."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Qué herramientas se inventaron en el Neolítico para segar y moler el trigo y la cebada?",
+        options: [
+          "La hoz y el molino de mano",
+          "El tractor y la cosechadora",
+          "La espada y el escudo",
+          "La lanza y el arpón de hueso"
+        ],
+        correct: 0,
+        info: "Inventaron la hoz para cortar los cereales y el molino de mano para moler el grano."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Qué ocurrió con el trabajo de las personas en las aldeas del Neolítico?",
+        options: [
+          "Aparecieron los primeros oficios especializados",
+          "Nadie trabajaba porque no hacía falta",
+          "Todos seguían cazando mamuts en grupo",
+          "Aparecieron los bancos y las monedas"
+        ],
+        correct: 0,
+        info: "Aparecieron los primeros oficios: unos cultivaban, otros cuidaban ganado y otros hacían herramientas."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Cómo se llaman las grandes construcciones de piedras gigantes del final del Neolítico?",
+        options: ["Megalitos", "Pirámides", "Rascacielos", "Murallas de hierro"],
+        correct: 0,
+        info: "Los megalitos ('mega' = grande, 'lito' = piedra) eran construcciones de piedras gigantes."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Para qué usaban los megalitos al final del Neolítico?",
+        options: [
+          "Como tumbas o como lugar para practicar su religión",
+          "Para guardar el trigo y la cebada",
+          "Para encerrar a las ovejas por la noche",
+          "Para vigilar el mar"
+        ],
+        correct: 0,
+        info: "Utilizaban las construcciones megalíticas como tumbas colectivas o lugares religiosos."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "Si una persona dice: 'Ya no vivo en una cueva, he construido esta vivienda y vivo aquí con mis cabras', ¿de qué etapa es?",
+        options: ["Del Neolítico", "Del Paleolítico", "De la Edad de los Metales", "De la Edad Moderna"],
+        correct: 0,
+        info: "Es del Neolítico: vivienda fija (sedentario) y animales domésticos."
+      },
+
+      // --- BLOQUE 4: LA EDAD DE LOS METALES ---
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "¿Qué material nuevo descubrieron en la Edad de los Metales para fabricar herramientas?",
+        options: [
+          "Metales como el cobre",
+          "La piedra tallada",
+          "El hueso de mamut",
+          "El plástico y el vidrio"
+        ],
+        correct: 0,
+        info: "Descubrieron cómo trabajar los metales, como el cobre, creando herramientas más resistentes."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "¿Qué construyeron los agricultores en la Edad de los Metales para llevar agua de los ríos a sus campos?",
+        options: [
+          "Canales de regadío",
+          "Megalitos gigantes",
+          "Cuevas subterráneas",
+          "Puentes colgantes"
+        ],
+        correct: 0,
+        info: "Crearon canales de regadío para desviar agua de los ríos y conseguir mejores cosechas."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "¿Cómo intercambiaban productos en la Edad de los Metales si todavía no existía el dinero?",
+        options: [
+          "Mediante el trueque (intercambiando unos productos por otros)",
+          "Pagando con monedas de oro y billetes",
+          "Pagando con tarjetas de piedra",
+          "No intercambiaban nada nunca"
+        ],
+        correct: 0,
+        info: "Apareció el comercio basado en el trueque, cambiando unos objetos o alimentos por otros."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "¿Qué nuevos oficios aparecieron en la Edad de los Metales?",
+        options: [
+          "Herrero, comerciante y alfarero",
+          "Cazador de mamuts y recolector",
+          "Astronauta, piloto e ingeniero",
+          "Pintor de cuevas y tallador de huesos"
+        ],
+        correct: 0,
+        info: "Surgieron oficios especializados como el herrero (metales), el comerciante y el alfarero."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "¿Qué construían alrededor de los poblados en la Edad de los Metales para protegerse?",
+        options: [
+          "Murallas defensivas de piedra y madera",
+          "Zanjas llenas de fuego",
+          "Cercas de trigo y cebada",
+          "Cuevas artificiales"
+        ],
+        correct: 0,
+        info: "Construían murallas defensivas para proteger los poblados y sus riquezas."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "¿Qué ciudad de la Edad de los Metales se menciona como ejemplo en nuestro tema?",
+        options: ["La Bastida", "Altamira", "Atapuerca", "Roma"],
+        correct: 0,
+        info: "En la Edad de los Metales aparecen las primeras ciudades, como La Bastida."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "¿Cómo cambiaron los enterramientos en la Edad de los Metales?",
+        options: [
+          "Quemaban a los muertos y guardaban sus cenizas en urnas, o los enterraban bajo sus casas",
+          "Los dejaban dentro de las cuevas junto a las pinturas rupestres",
+          "Construían pirámides gigantes en el desierto",
+          "Los enterraban siempre debajo de los megalitos"
+        ],
+        correct: 0,
+        info: "Guardaban las cenizas en urnas o enterraban a los muertos en el suelo de sus propias casas, como en La Bastida."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "Si un personaje dice: 'Con mi azada de metal es muy fácil arreglar este canal de riego', ¿a qué etapa pertenece?",
+        options: ["A la Edad de los Metales", "Al Paleolítico", "Al Neolítico", "A la Edad Media"],
+        correct: 0,
+        info: "Pertenece a la Edad de los Metales, por el uso de herramientas de metal y canales de riego."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "Si un personaje dice: 'Soy un comerciante y vengo a vender algo a este herrero y a este alfarero', ¿en qué etapa está?",
+        options: ["En la Edad de los Metales", "En el Paleolítico", "En el Neolítico", "En la época de los dinosaurios"],
+        correct: 0,
+        info: "El comerciante, el herrero y el alfarero son oficios propios de la Edad de los Metales."
+      },
+
+      // --- BLOQUE 5: PREGUNTAS DE DETECTIVE (INTRUSOS Y COMPARACIÓN DE ETAPAS) ---
+      {
+        stage: "PALEOLÍTICO",
+        q: "¡Juego de diferencias! En una escena del Paleolítico se han colado cosas que NO existían entonces. ¿Cuál de estas NO es del Paleolítico?",
+        options: [
+          "Una espada de metal",
+          "Una hoguera encendida",
+          "Una pintura rupestre en la cueva",
+          "Una herramienta de hueso y piedra"
+        ],
+        correct: 0,
+        info: "Las espadas de metal son de la Edad de los Metales, ¡no existían en el Paleolítico!"
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¡Detecta el intruso! ¿Cuál de estos elementos NO pertenece al Paleolítico?",
+        options: [
+          "Gallinas domésticas picoteando en la cueva",
+          "Un cazador cargando un animal salvaje",
+          "Un niño calentándose junto al fuego",
+          "Pieles de animales para abrigarse"
+        ],
+        correct: 0,
+        info: "Las gallinas domésticas aparecieron en el Neolítico con la ganadería."
+      },
+      {
+        stage: "PALEOLÍTICO",
+        q: "¡Detecta el intruso! Si miras un paisaje del Paleolítico, ¿qué NO deberías ver nunca?",
+        options: [
+          "Una ciudad amurallada con torres y campos de cultivo",
+          "Un río y montañas al fondo",
+          "Un mamut o un bisonte salvaje",
+          "Una familia reunida en la entrada de una cueva"
+        ],
+        correct: 0,
+        info: "Ni los campos de cultivo (Neolítico) ni las ciudades amuralladas (Edad de los Metales) existían en el Paleolítico."
+      },
+      {
+        stage: "NEOLÍTICO",
+        q: "¿Cuál de estos inventos pertenece al Neolítico y NO al Paleolítico?",
+        options: [
+          "El molino de mano para moler trigo",
+          "El descubrimiento del fuego",
+          "Las pinturas rupestres en cuevas",
+          "La vida nómada siguiendo a los mamuts"
+        ],
+        correct: 0,
+        info: "El molino de mano y la hoz se inventaron en el Neolítico gracias a la agricultura."
+      },
+      {
+        stage: "EDAD DE LOS METALES",
+        q: "¿En qué se diferenciaba un poblado de la Edad de los Metales de una aldea del Neolítico?",
+        options: [
+          "En la Edad de los Metales tenían murallas defensivas y herramientas de metal",
+          "En la Edad de los Metales volvieron a vivir en cuevas",
+          "En la Edad de los Metales olvidaron cómo cultivar plantas",
+          "En la Edad de los Metales no tenían ningún oficio"
+        ],
+        correct: 0,
+        info: "En la Edad de los Metales los poblados crecieron hasta ser ciudades protegidas con murallas."
+      }
+    ];
+
+    /* ==========================================================================
+       3. ESTADO DEL JUEGO Y CONTROLADORES DE INTERFAZ
+       ========================================================================== */
+    const state = {
+      selectedMode: 'all45',     // 'all45' | 'quick15'
+      selectedStage: 'ALL',      // 'ALL' | 'PALEOLÍTICO' | 'NEOLÍTICO' | 'EDAD DE LOS METALES'
+      deck: [],
+      wrongQuestions: [],
+      currentIndex: 0,
+      score: 0,
+      correctCount: 0,
+      streak: 0,
+      bestStreak: 0,
+      answered: false
+    };
+
+    // Elementos del DOM
+    const screens = {
+      start: document.getElementById('start-screen'),
+      quiz: document.getElementById('quiz-screen'),
+      result: document.getElementById('result-screen')
+    };
+
+    const hudScore = document.getElementById('hud-score');
+    const hudStreak = document.getElementById('hud-streak');
+    const streakPill = document.getElementById('streak-pill');
+    const btnHome = document.getElementById('btn-home');
+    const btnVoice = document.getElementById('btn-voice');
+    const btnVoiceStart = document.getElementById('btn-voice-start');
+    const btnSfx = document.getElementById('btn-sfx');
+
+    const qCounter = document.getElementById('q-counter');
+    const qStageBadge = document.getElementById('q-stage-badge');
+    const progressFill = document.getElementById('progress-fill');
+    const questionCard = document.getElementById('question-card');
+    const questionText = document.getElementById('question-text');
+    const btnSpeakQuestion = document.getElementById('btn-speak-question');
+    const optionsGrid = document.getElementById('options-grid');
+    const optionBtns = Array.from(optionsGrid.querySelectorAll('.option-btn'));
+    const feedbackBar = document.getElementById('feedback-bar');
+    const feedbackMsg = document.getElementById('feedback-msg');
+    const btnNext = document.getElementById('btn-next');
+
+    const guideAvatar = document.getElementById('guide-avatar');
+    const mouthShape = document.getElementById('mouth-shape');
+    const browLeft = document.getElementById('brow-left');
+    const browRight = document.getElementById('brow-right');
+
+    // Utilidad para barajar arrays (Fisher-Yates)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showScreen(screenName) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[screenName].classList.add('active');
+      btnHome.style.display = (screenName === 'start') ? 'none' : 'flex';
+    }
+
+    // Selectores de configuración en Pantalla de Inicio
+    document.querySelectorAll('#mode-selector .choice-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        audio.playClick();
+        document.querySelectorAll('#mode-selector .choice-chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        state.selectedMode = chip.dataset.mode;
+        if (reader.enabled) {
+          reader.speakSingle(chip.textContent.trim(), chip);
+        }
+      });
+    });
+
+    document.querySelectorAll('#stage-selector .choice-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        audio.playClick();
+        document.querySelectorAll('#stage-selector .choice-chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        state.selectedStage = chip.dataset.stage;
+        if (reader.enabled) {
+          reader.speakSingle(chip.textContent.trim(), chip);
+        }
+      });
+    });
+
+    // Controles de Voz y Efectos de Sonido
+    function toggleVoiceSetting() {
+      reader.enabled = !reader.enabled;
+      const label = reader.enabled ? '🗣️ Voz: ON' : '🔇 Voz: OFF';
+      btnVoice.textContent = label;
+      btnVoiceStart.textContent = label;
+      btnVoice.classList.toggle('muted', !reader.enabled);
+      btnVoiceStart.classList.toggle('muted', !reader.enabled);
+
+      if (!reader.enabled) {
+        reader.cancel();
+      } else {
+        audio.playClick();
+        if (screens.quiz.classList.contains('active')) {
+          readCurrentQuestionAndOptions();
+        } else {
+          reader.speakSingle('Lectura en voz alta activada', null, true);
+        }
+      }
+    }
+
+    btnVoice.addEventListener('click', toggleVoiceSetting);
+    btnVoiceStart.addEventListener('click', toggleVoiceSetting);
+
+    btnSfx.addEventListener('click', () => {
+      audio.sfxEnabled = !audio.sfxEnabled;
+      btnSfx.classList.toggle('muted', !audio.sfxEnabled);
+      btnSfx.textContent = audio.sfxEnabled ? '🔔' : '🔕';
+      if (audio.sfxEnabled) audio.playClick();
+    });
+
+    btnHome.addEventListener('click', () => {
+      reader.cancel();
+      audio.playClick();
+      stopConfetti();
+      showScreen('start');
+    });
+
+    // Iniciar partida
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      audio.init();
+      audio.playClick();
+      startNewGame(false);
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      reader.cancel();
+      audio.playClick();
+      stopConfetti();
+      startNewGame(false);
+    });
+
+    document.getElementById('btn-retry-wrong').addEventListener('click', () => {
+      reader.cancel();
+      audio.playClick();
+      stopConfetti();
+      startNewGame(true);
+    });
+
+    function startNewGame(onlyWrong = false) {
+      let pool = [];
+      if (onlyWrong && state.wrongQuestions.length > 0) {
+        pool = [...state.wrongQuestions];
+      } else {
+        if (state.selectedStage === 'ALL') {
+          pool = [...QUESTIONS_BANK];
+        } else {
+          pool = QUESTIONS_BANK.filter(item => item.stage === state.selectedStage || item.stage === 'GENERAL');
+        }
+        pool = shuffleArray(pool);
+        if (state.selectedMode === 'quick15' && pool.length > 15) {
+          pool = pool.slice(0, 15);
+        }
+      }
+
+      state.deck = pool;
+      state.wrongQuestions = [];
+      state.currentIndex = 0;
+      state.score = 0;
+      state.correctCount = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.answered = false;
+
+      updateHUD();
+      showScreen('quiz');
+      renderQuestion();
+    }
+
+    function updateHUD() {
+      hudScore.textContent = state.score;
+      hudStreak.textContent = state.streak;
+      if (state.streak >= 2) {
+        streakPill.classList.add('streak-active');
+      } else {
+        streakPill.classList.remove('streak-active');
+      }
+    }
+
+    function setAvatarMood(mood) {
+      guideAvatar.classList.remove('bounce', 'shake');
+      void guideAvatar.offsetWidth; // Reflow para reiniciar animación
+
+      if (mood === 'happy') {
+        mouthShape.setAttribute('d', 'M63 87 Q80 106 97 87 Z');
+        mouthShape.setAttribute('fill', '#ffffff');
+        browLeft.setAttribute('d', 'M54 60 Q64 54 72 60');
+        browRight.setAttribute('d', 'M88 60 Q96 54 106 60');
+        guideAvatar.classList.add('bounce');
+      } else if (mood === 'sad') {
+        mouthShape.setAttribute('d', 'M66 96 Q80 85 94 96');
+        mouthShape.setAttribute('fill', 'none');
+        browLeft.setAttribute('d', 'M55 61 Q64 66 72 64');
+        browRight.setAttribute('d', 'M88 64 Q96 66 105 61');
+        guideAvatar.classList.add('shake');
+      } else {
+        // Neutral / curioso
+        mouthShape.setAttribute('d', 'M66 90 Q80 101 94 90');
+        mouthShape.setAttribute('fill', 'none');
+        browLeft.setAttribute('d', 'M55 63 Q64 59 72 63');
+        browRight.setAttribute('d', 'M88 63 Q96 59 105 63');
+      }
+    }
+
+    function renderQuestion() {
+      reader.cancel();
+      state.answered = false;
+      const item = state.deck[state.currentIndex];
+      const total = state.deck.length;
+
+      qCounter.textContent = `Pregunta ${state.currentIndex + 1} de ${total}`;
+      progressFill.style.width = `${((state.currentIndex) / total) * 100}%`;
+
+      // Etiqueta de etapa con color
+      qStageBadge.textContent = item.stage === 'GENERAL' ? 'PREHISTORIA' : item.stage;
+      qStageBadge.className = 'stage-badge ' + (
+        item.stage === 'PALEOLÍTICO' ? 'stage-paleolitico' :
+        item.stage === 'NEOLÍTICO' ? 'stage-neolitico' :
+        item.stage === 'EDAD DE LOS METALES' ? 'stage-metales' : 'stage-general'
+      );
+
+      questionText.textContent = item.q;
+      setAvatarMood('neutral');
+
+      // Barajar las 4 opciones manteniendo el seguimiento de la correcta
+      const indexedOptions = item.options.map((text, idx) => ({
+        text,
+        isCorrect: idx === item.correct
+      }));
+      const shuffledOptions = shuffleArray(indexedOptions);
+
+      const letters = ['A', 'B', 'C', 'D'];
+      optionBtns.forEach((btn, i) => {
+        const opt = shuffledOptions[i];
+        btn.className = 'option-btn';
+        btn.dataset.disabled = '0';
+        btn.dataset.isCorrect = opt.isCorrect ? '1' : '0';
+        btn.querySelector('.option-letter').textContent = letters[i];
+        btn.querySelector('.option-label').textContent = opt.text;
+      });
+
+      // Reiniciar barra de feedback
+      feedbackBar.className = 'feedback-bar';
+      feedbackMsg.innerHTML = `<strong>¡Piensa bien tu respuesta!</strong>Toca una de las cuatro piedras para responder.`;
+      btnNext.classList.remove('visible');
+
+      // Lectura automática de la pregunta y sus 4 opciones
+      readCurrentQuestionAndOptions();
+    }
+
+    function readCurrentQuestionAndOptions() {
+      if (!reader.enabled) return;
+      const letters = ['A', 'B', 'C', 'D'];
+      const sequence = [
+        { text: questionText.textContent, element: questionCard }
+      ];
+      optionBtns.forEach((btn, i) => {
+        const optText = btn.querySelector('.option-label').textContent;
+        sequence.push({
+          text: `Opción ${letters[i]}: ${optText}`,
+          element: btn
+        });
+      });
+      reader.speakSequence(sequence);
+    }
+
+    // Botón individual para repetir solo la pregunta
+    btnSpeakQuestion.addEventListener('click', (e) => {
+      e.stopPropagation();
+      audio.playClick();
+      reader.speakSingle(questionText.textContent, questionCard, true);
+    });
+
+    // Botones individuales de altavoz en cada opción (no seleccionan respuesta)
+    document.querySelectorAll('.option-speak-btn').forEach(speakBtn => {
+      speakBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audio.playClick();
+        const idx = Number(speakBtn.dataset.optIdx);
+        const parentBtn = optionBtns[idx];
+        const letter = parentBtn.querySelector('.option-letter').textContent;
+        const label = parentBtn.querySelector('.option-label').textContent;
+        reader.speakSingle(`Opción ${letter}: ${label}`, parentBtn, true);
+      });
+    });
+
+    // Manejo de respuesta del alumno
+    optionBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.answered || btn.dataset.disabled === '1') return;
+        state.answered = true;
+        reader.cancel();
+
+        const isCorrect = btn.dataset.isCorrect === '1';
+        const item = state.deck[state.currentIndex];
+
+        optionBtns.forEach(b => {
+          b.dataset.disabled = '1';
+          if (b.dataset.isCorrect === '1') {
+            b.classList.add('correct');
+          } else if (b === btn && !isCorrect) {
+            b.classList.add('wrong');
+          } else {
+            b.classList.add('dimmed');
+          }
+        });
+
+        if (isCorrect) {
+          state.correctCount++;
+          state.streak++;
+          if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+          const bonus = Math.min((state.streak - 1) * 20, 100);
+          const earned = 100 + bonus;
+          state.score += earned;
+
+          audio.playCorrect(state.streak);
+          setAvatarMood('happy');
+          feedbackBar.className = 'feedback-bar fb-correct';
+          feedbackMsg.innerHTML = `<strong>🎉 ¡Genial! +${earned} puntos ${state.streak > 1 ? `(Racha x${state.streak})` : ''}</strong>${item.info}`;
+          reader.speakSingle(`¡Genial! ${item.info}`, feedbackBar);
+        } else {
+          state.streak = 0;
+          state.wrongQuestions.push(item);
+
+          audio.playWrong();
+          setAvatarMood('sad');
+          feedbackBar.className = 'feedback-bar fb-wrong';
+          feedbackMsg.innerHTML = `<strong>🪨 ¡Casi! Fíjate en la pista:</strong>${item.info}`;
+          reader.speakSingle(`¡Casi! ${item.info}`, feedbackBar);
+        }
+
+        updateHUD();
+        progressFill.style.width = `${((state.currentIndex + 1) / state.deck.length) * 100}%`;
+        btnNext.textContent = (state.currentIndex + 1 < state.deck.length) ? 'Siguiente ➜' : 'Ver Resultado 🏆';
+        btnNext.classList.add('visible');
+      });
+    });
+
+    btnNext.addEventListener('click', () => {
+      reader.cancel();
+      audio.playClick();
+      if (state.currentIndex + 1 < state.deck.length) {
+        state.currentIndex++;
+        renderQuestion();
+      } else {
+        showFinalResults();
+      }
+    });
+
+    /* ==========================================================================
+       4. PANTALLA DE RESULTADOS Y CONFETI PREHISTÓRICO
+       ========================================================================== */
+    function showFinalResults() {
+      showScreen('result');
+      audio.playVictory();
+
+      const total = state.deck.length;
+      const pct = Math.round((state.correctCount / total) * 100);
+
+      document.getElementById('res-score').textContent = state.score;
+      document.getElementById('res-correct').textContent = `${state.correctCount} / ${total}`;
+      document.getElementById('res-streak').textContent = state.bestStreak;
+
+      const medalBadge = document.getElementById('medal-badge');
+      const resultRank = document.getElementById('result-rank');
+      const resultComment = document.getElementById('result-comment');
+
+      if (pct >= 85) {
+        medalBadge.textContent = '👑';
+        resultRank.textContent = '¡Gran Sabio de la Prehistoria!';
+        resultComment.textContent = '¡Increíble! Dominas el Paleolítico, el Neolítico y la Edad de los Metales.';
+        launchConfetti();
+      } else if (pct >= 60) {
+        medalBadge.textContent = '🏅';
+        resultRank.textContent = '¡Cazador y Explorador Experto!';
+        resultComment.textContent = '¡Muy buen trabajo! Conoces muy bien cómo vivían nuestros antepasados.';
+        launchConfetti();
+      } else {
+        medalBadge.textContent = '🔥';
+        resultRank.textContent = '¡Aprendiz de la Tribu!';
+        resultComment.textContent = '¡Buen intento! Repasa las preguntas falladas para convertirte en un experto.';
+      }
+
+      const btnRetryWrong = document.getElementById('btn-retry-wrong');
+      if (state.wrongQuestions.length > 0) {
+        btnRetryWrong.style.display = 'block';
+        btnRetryWrong.textContent = `🔄 Repasar ${state.wrongQuestions.length} fallos`;
+      } else {
+        btnRetryWrong.style.display = 'none';
+      }
+    }
+
+    // Sistema ligero de partículas de celebración en Canvas
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      const rect = document.getElementById('app-wrapper').getBoundingClientRect();
+      confettiCanvas.width = rect.width;
+      confettiCanvas.height = rect.height;
+    }
+
+    window.addEventListener('resize', resizeConfettiCanvas);
+
+    function launchConfetti() {
+      resizeConfettiCanvas();
+      const colors = ['#ffbe2e', '#ff6b1a', '#57b85c', '#4dabf7', '#f06595'];
+      confettiPieces = Array.from({ length: 75 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: Math.random() * -confettiCanvas.height,
+        w: 8 + Math.random() * 8,
+        h: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speedY: 2 + Math.random() * 3.5,
+        speedX: -1.5 + Math.random() * 3,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: -0.08 + Math.random() * 0.16
+      }));
+
+      function step() {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiPieces.forEach(p => {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          p.rot += p.rotSpeed;
+          if (p.y > confettiCanvas.height) {
+            p.y = -15;
+            p.x = Math.random() * confettiCanvas.width;
+          }
+          cCtx.save();
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate(p.rot);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cCtx.restore();
+        });
+        confettiAnimId = requestAnimationFrame(step);
+      }
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      step();
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    window.onload = function () {
+      resizeConfettiCanvas();
+    };
+  </script>
+</body>
+</html>
